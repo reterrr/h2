@@ -13,7 +13,7 @@
 
 
 inline void compact_to_front(std::vector<uint8_t>& buffer,
-                             const std::span<uint8_t> remaining)
+                             const std::span<const uint8_t> remaining)
 {
     const uint8_t* begin = buffer.data();
     const uint8_t* p = remaining.data();
@@ -57,7 +57,6 @@ public:
         http2::FrameStatus log;
         for (;;)
         {
-
             const size_t size = connection_.read_some(boost::asio::buffer(data), ec); // blocking
             if (ec)
             {
@@ -66,7 +65,7 @@ public:
 
             buffer_.append_range(std::ranges::subrange(data.begin(), data.begin() + size));
 
-            std::span tmp(buffer_.begin(), buffer_.end());
+            std::span<const uint8_t> tmp(buffer_.begin(), buffer_.end());
             std::vector<http2::FrameV> frames;
 
             switch (decoder.decode_stream(tmp, log, frames))
@@ -82,6 +81,7 @@ public:
                 compact_to_front(buffer_, tmp);
                 break;
             }
+            std::cout << frames.capacity();
         }
     }
 };

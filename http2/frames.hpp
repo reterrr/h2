@@ -381,8 +381,7 @@ namespace http2
         GoawayFrame,
         WindowUpdateFrame,
         ContinuationFrame,
-        PriorityUpdateFrame,
-        UnknownFrame
+        PriorityUpdateFrame
     > FrameV;
 }
 

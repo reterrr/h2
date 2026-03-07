@@ -34,11 +34,12 @@ int main(int argc, char* argv[])
     tls_stream.handshake(ssl::stream_base::server);
 
     std::vector<uint8_t> v(1024);
+    size_t size;
 
     for (;;)
     {
         boost::system::error_code ec;
-        size_t size = tls_stream.read_some(boost::asio::buffer(v), ec);
+        size = tls_stream.read_some(boost::asio::buffer(v), ec);
         (void)ec;
         if (http2::is_expected_preface_size(size))
         {
@@ -53,7 +54,9 @@ out:
     }
 
     //TODO: poor design bytes from first packet are not
-    Session session{std::make_pair(v.begin() + HTTP2_PREFACE_SIZE, v.end()), std::move(tls_stream)};
+    Session session{
+        std::make_pair(v.begin() + HTTP2_PREFACE_SIZE, v.begin() + static_cast<ptrdiff_t>(size)), std::move(tls_stream)
+    };
     session.start();
 
     // if (!http2::check_preface(buff, size))

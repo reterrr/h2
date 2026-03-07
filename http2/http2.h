@@ -185,9 +185,9 @@ namespace http2
         {
             const auto tmp = RawHeader{
                 .length = betoh_len(in.data()),
-                .type = frame_type_from_u8(in[4]),
-                .flags = in[5],
-                .stream_id = betoh_stream_id(in.data() + 6),
+                .type = frame_type_from_u8(in[3]),
+                .flags = in[4],
+                .stream_id = betoh_stream_id(in.data() + 5),
             };
 
             if (!valid_header(tmp, log))
@@ -205,7 +205,7 @@ namespace http2
             return std::visit(
                 [header, in, &log]<typename T>(T& frame) -> bool
                 {
-                    return make_frame<T>(header, in, frame, log);
+                    return make_frame<T>(header, in.subspan(0, header.length), frame, log);
                 },
                 out_frame
             );
@@ -551,7 +551,6 @@ namespace http2
                 if (status != DecoderStatus::NoError)
                     return status;
 
-                in = in.subspan(HTTP2_FRAME_HEADER_SIZE + ctx_.current_header_.length);
                 ready_stream.push_back(std::move(ctx_.frame_));
             }
 
@@ -559,7 +558,7 @@ namespace http2
         }
 
         //TODO: move preface out of here
-        DecoderStatus decode(std::span<const uint8_t> in, FrameStatus& log)
+        DecoderStatus decode(std::span<const uint8_t>& in, FrameStatus& log)
         {
             switch (ctx_.state_)
             {
@@ -599,6 +598,7 @@ namespace http2
                     }
 
                     ctx_.state_ = DecoderCtx::State::Header;
+                    in = in.subspan(ctx_.current_header_.length);
                 }
             }
 
